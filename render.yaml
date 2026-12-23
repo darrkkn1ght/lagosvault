@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: lagosvault
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: STORE_NAME
+        value: LagosVault
+      - key: MONIEPOINT_BANK
+        value: Moniepoint MFB
+      - key: MONIEPOINT_ACCOUNT_NUMBER
+        value: "8129744447"
+      - key: MONIEPOINT_ACCOUNT_NAME
+        value: Peter Tomiwa Adewale
+      - key: GMAIL_USER
+        sync: false
+      - key: GMAIL_APP_PASSWORD
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: DATABASE_URL
+        sync: false

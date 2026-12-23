@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LagosVault — Instant Lagos Life Currency</title>
+<style>
+  :root {
+    --bg: #09090D;
+    --card: #12121B;
+    --card2: #181826;
+    --border: rgba(255,255,255,0.09);
+    --lilac: #DDD6FE;
+    --purple: #A78BFA;
+    --pink: #F472B6;
+    --gold: #F5C542;
+    --text: #FFFFFF;
+    --muted: #9CA3AF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(circle at 85% 6%, rgba(167,139,250,0.16), transparent 36%),
+      radial-gradient(circle at 12% 75%, rgba(244,114,182,0.11), transparent 34%),
+      var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', Inter, -apple-system, sans-serif;
+    min-height: 100vh;
+  }
+  .top-strip { height: 4px; background: linear-gradient(90deg, #F472B6, #FBBF24, #A78BFA); }
+  .wrap { max-width: 620px; margin: 0 auto; padding: 24px 16px 60px; }
+
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 10px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; background: linear-gradient(135deg, #F472B6, #FBBF24, #A78BFA); }
+  .status-pill {
+    font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 999px;
+    background: rgba(196,181,253,0.12); border: 1px solid rgba(196,181,253,0.28); color: var(--lilac);
+  }
+  .status-pill.off { background: rgba(244,114,182,0.12); border-color: rgba(244,114,182,0.3); color: #F9A8D4; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 20px;
+    padding: 20px; margin-bottom: 16px;
+  }
+  h2 { font-size: 18px; font-weight: 800; margin-bottom: 6px; }
+  .sub { font-size: 13.5px; color: var(--muted); margin-bottom: 14px; }
+
+  label { display: block; font-size: 12px; font-weight: 700; color: var(--lilac); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px; }
+  input[type="text"], input[type="number"] {
+    width: 100%; background: var(--card2); border: 1px solid var(--border); color: #FFF;
+    border-radius: 12px; padding: 12px 14px; font-size: 15px; font-weight: 600; outline: none;
+  }
+  input:focus { border-color: var(--purple); }
+
+  .row { display: flex; gap: 10px; }
+  .btn {
+    border: none; border-radius: 13px; padding: 12px 18px; font-size: 14.5px; font-weight: 800;
+    cursor: pointer; background: var(--lilac); color: #09090D; box-shadow: 0 3px 0 #7C3AED;
+    transition: transform 0.1s;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn.full { width: 100%; }
+  .btn.gold { background: var(--gold); box-shadow: 0 3px 0 #B45309; }
+  .btn.ghost { background: var(--card2); color: #FFF; border: 1px solid var(--border); box-shadow: none; }
+
+  .player-badge {
+    margin-top: 10px; padding: 10px 13px; border-radius: 12px;
+    background: rgba(167,139,250,0.12); border: 1px solid rgba(167,139,250,0.3);
+    font-size: 13.5px; font-weight: 700; color: var(--lilac); display: none;
+  }
+  .err-box {
+    margin-top: 10px; padding: 10px 13px; border-radius: 12px;
+    background: rgba(244,114,182,0.12); border: 1px solid rgba(244,114,182,0.3);
+    font-size: 13.5px; font-weight: 700; color: #F9A8D4; display: none;
+  }
+
+  .pkg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 16px; }
+  .pkg {
+    background: var(--card2); border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px 8px; text-align: center; cursor: pointer; position: relative;
+  }
+  .pkg.active { border-color: var(--purple); background: rgba(167,139,250,0.16); }
+  .pkg .amt { font-size: 16px; font-weight: 800; color: #FFF; }
+  .pkg .prc { font-size: 12.5px; font-weight: 700; color: var(--gold); margin-top: 2px; }
+  .pkg .tag {
+    position: absolute; top: -8px; right: 6px; font-size: 10px; font-weight: 800;
+    background: var(--pink); color: #09090D; padding: 2px 7px; border-radius: 999px;
+  }
+
+  input[type="range"] { width: 100%; accent-color: #A78BFA; margin: 10px 0; cursor: pointer; }
+
+  .summary-box {
+    background: var(--card2); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px 16px; margin: 14px 0; display: flex; justify-content: space-between; align-items: center;
+  }
+  .summary-box .big { font-size: 24px; font-weight: 800; color: var(--gold); }
+
+  .bank-box {
+    background: var(--card2); border: 1px solid rgba(245,197,66,0.35); border-radius: 16px;
+    padding: 16px; margin: 14px 0;
+  }
+  .bank-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); }
+  .bank-row:last-child { border-bottom: none; }
+  .copy-btn {
+    background: rgba(196,181,253,0.16); color: var(--lilac); border: none; border-radius: 8px;
+    padding: 4px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .warn-note {
+    background: rgba(244,114,182,0.12); border: 1px solid rgba(244,114,182,0.3);
+    border-radius: 12px; padding: 11px 13px; font-size: 13px; color: #FBCFE8; margin-bottom: 14px;
+  }
+  .logs {
+    background: #0B0C12; border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px; font-family: monospace; font-size: 12px; color: #D4D4D8; max-height: 170px; overflow-y: auto;
+  }
+  .logs div { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="top-strip"></div>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand"><span class="dot"></span> <span id="store-title">LagosVault</span></div>
+    <div id="status-pill" class="status-pill">Checking status…</div>
+  </div>
+
+  <!-- STEP 1 & 2: ORDER FORM -->
+  <div id="order-view">
+    <div class="card">
+      <h2>1. Your Lagos Life Account</h2>
+      <p class="sub">Enter your exact Lagos Life / Vatar username so we deliver straight to you.</p>
+      <div class="row">
+        <input id="username-in" type="text" placeholder="e.g. milespete" />
+        <button class="btn" onclick="lookup()">Verify</button>
+      </div>
+      <div id="player-ok" class="player-badge"></div>
+      <div id="player-err" class="err-box"></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Select Amount</h2>
+      <p class="sub" id="rate-sub">₦1,000 per 1T · Bulk discount: ₦850 per 1T from 20T+</p>
+
+      <div class="pkg-grid" id="pkg-grid"></div>
+
+      <label>Or Slide / Type Exact Amount (in Trillions, e.g. 0.5 = 500B, 25 = 25T)</label>
+      <input id="slider-in" type="range" min="0.1" max="100" step="0.1" value="1" oninput="onSlider(this.value)" />
+      <div class="row" style="align-items:center;">
+        <input id="manual-t" type="number" min="0.1" max="500" step="0.1" value="1" oninput="onManual(this.value)" />
+        <span style="font-weight:800; color:var(--lilac); white-space:nowrap;">Trillion (T)</span>
+      </div>
+
+      <div class="summary-box">
+        <div>
+          <div style="font-size:12px; color:var(--muted);">You Receive</div>
+          <div id="sum-game" style="font-size:20px; font-weight:800;">₦1.0T</div>
+          <div id="sum-rate" style="font-size:12px; color:var(--lilac);">Standard rate: ₦1,000 / 1T</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:12px; color:var(--muted);">Total Price</div>
+          <div id="sum-price" class="big">₦1,000</div>
+        </div>
+      </div>
+
+      <div id="order-err" class="err-box" style="margin-bottom:10px;"></div>
+      <button class="btn gold full" onclick="createOrder()">Continue to Instant Bank Transfer →</button>
+    </div>
+  </div>
+
+  <!-- STEP 3: CHECKOUT & AUTO-DELIVERY -->
+  <div id="checkout-view" style="display:none;">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h2 id="chk-title">Complete Transfer</h2>
+        <span id="chk-badge" class="status-pill">PENDING</span>
+      </div>
+      <p class="sub" id="chk-sub">Transfer the exact amount below to Moniepoint. Delivery starts automatically in seconds!</p>
+
+      <div class="warn-note">
+        ⚠️ <strong>Important:</strong> Send the <strong>EXACT amount shown below</strong> (including the small extra Naira) so our Moniepoint system matches and releases your order automatically.
+      </div>
+
+      <div class="bank-box">
+        <div class="bank-row">
+          <span style="color:var(--muted);">Exact Amount to Send</span>
+          <span>
+            <strong id="chk-amt" style="color:var(--gold); font-size:20px;">₦1,001</strong>
+            <button class="copy-btn" onclick="copyText('chk-amt-raw')">Copy</button>
+          </span>
+        </div>
+        <div class="bank-row">
+          <span style="color:var(--muted);">Bank</span>
+          <strong id="chk-bank">Moniepoint MFB</strong>
+        </div>
+        <div class="bank-row">
+          <span style="color:var(--muted);">Account Number</span>
+          <span>
+            <strong id="chk-acct" style="font-size:17px;">8129744447</strong>
+            <button class="copy-btn" onclick="copyText('chk-acct')">Copy</button>
+          </span>
+        </div>
+        <div class="bank-row">
+          <span style="color:var(--muted);">Account Name</span>
+          <strong id="chk-name">Peter Tomiwa Adewale</strong>
+        </div>
+        <div class="bank-row">
+          <span style="color:var(--muted);">Order Reference</span>
+          <strong id="chk-ref" style="color:var(--lilac);">LV-000000</strong>
+        </div>
+        <div class="bank-row">
+          <span style="color:var(--muted);">Delivering To</span>
+          <strong id="chk-user">@username</strong>
+        </div>
+      </div>
+
+      <div class="row" style="margin-bottom:12px;">
+        <button id="check-btn" class="btn gold full" onclick="checkNow()">I Have Paid — Check Now</button>
+        <button class="btn ghost" onclick="newOrder()">New Order</button>
+      </div>
+
+      <div class="logs" id="chk-logs"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let cfg = { ratePerT: 1000, bulkMinT: 20, bulkRatePerT: 850, minOrderB: 100, maxOrderT: 500, bank: {} };
+  let selectedT = 1;
+  let verifiedUser = null;
+  let activeRef = null;
+  let pollTimer = null;
+
+  const PACKS = [1, 5, 10, 20, 50, 100];
+
+  function fmtGame(t) {
+    if (t >= 1) return '₦' + Number(t.toFixed(2)) + 'T';
+    return '₦' + Math.round(t * 1000) + 'B';
+  }
+
+  async function loadConfig() {
+    const r = await fetch('/api/config').then(x => x.json());
+    cfg = r;
+    document.getElementById('store-title').textContent = r.storeName;
+    document.getElementById('rate-sub').textContent = `₦${r.ratePerT.toLocaleString()} per 1T · Bulk discount: ₦${r.bulkRatePerT.toLocaleString()} per 1T from ${r.bulkMinT}T+`;
+    const pill = document.getElementById('status-pill');
+    if (r.operational) {
+      pill.textContent = '● Automated Delivery Available';
+      pill.classList.remove('off');
+    } else {
+      pill.textContent = '● Delivery Offline';
+      pill.classList.add('off');
+    }
+    renderPacks();
+    updateSummary();
+  }
+
+  function renderPacks() {
+    const grid = document.getElementById('pkg-grid');
+    grid.innerHTML = PACKS.map(t => {
+      const rate = t >= cfg.bulkMinT ? cfg.bulkRatePerT : cfg.ratePerT;
+      const price = Math.round(t * rate);
+      return `<div class="pkg ${selectedT === t ? 'active' : ''}" onclick="pickPack(${t})">
+        ${t >= cfg.bulkMinT ? '<span class="tag">BULK</span>' : ''}
+        <div class="amt">${t}T</div>
+        <div class="prc">₦${price.toLocaleString()}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function pickPack(t) {
+    selectedT = t;
+    document.getElementById('slider-in').value = Math.min(100, t);
+    document.getElementById('manual-t').value = t;
+    renderPacks();
+    updateSummary();
+  }
+
+  function onSlider(v) {
+    selectedT = Number(v);
+    document.getElementById('manual-t').value = selectedT;
+    renderPacks();
+    updateSummary();
+  }
+
+  function onManual(v) {
+    const n = Number(v);
+    if (!Number.isFinite(n) || n <= 0) return;
+    selectedT = Math.min(cfg.maxOrderT, Math.max(cfg.minOrderB / 1000, n));
+    document.getElementById('slider-in').value = Math.min(100, selectedT);
+    renderPacks();
+    updateSummary();
+  }
+
+  function updateSummary() {
+    const isBulk = selectedT >= cfg.bulkMinT;
+    const rate = isBulk ? cfg.bulkRatePerT : cfg.ratePerT;
+    const price = Math.max(100, Math.round(selectedT * rate));
+    document.getElementById('sum-game').textContent = fmtGame(selectedT);
+    document.getElementById('sum-price').textContent = '₦' + price.toLocaleString();
+    document.getElementById('sum-rate').textContent = isBulk
+      ? `🔥 Bulk rate applied: ₦${rate.toLocaleString()} / 1T`
+      : `Standard rate: ₦${rate.toLocaleString()} / 1T`;
+  }
+
+  async function lookup() {
+    const q = document.getElementById('username-in').value.trim();
+    const okEl = document.getElementById('player-ok');
+    const errEl = document.getElementById('player-err');
+    okEl.style.display = 'none'; errEl.style.display = 'none';
+    verifiedUser = null;
+    if (!q) return;
+    const res = await fetch('/api/player?q=' + encodeURIComponent(q));
+    const d = await res.json();
+    if (!res.ok) {
+      errEl.textContent = d.error || 'Player not found';
+      errEl.style.display = 'block';
+      return;
+    }
+    verifiedUser = d.player;
+    okEl.textContent = `✓ Verified: @${d.player.username} (${d.player.name || 'Lagos Life Player'})`;
+    okEl.style.display = 'block';
+  }
+
+  async function createOrder() {
+    const errEl = document.getElementById('order-err');
+    errEl.style.display = 'none';
+    const username = document.getElementById('username-in').value.trim();
+    if (!username) { errEl.textContent = 'Please enter your Lagos Life username'; errEl.style.display = 'block'; return; }
+
+    const res = await fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username, gameAmount: Math.round(selectedT * 1e12) })
+    });
+    const d = await res.json();
+    if (!res.ok) {
+      errEl.textContent = d.error || 'Could not create order';
+      errEl.style.display = 'block';
+      return;
+    }
+    showCheckout(d.order);
+  }
+
+  function showCheckout(order) {
+    activeRef = order.ref;
+    localStorage.setItem('lv_last_ref', order.ref);
+    document.getElementById('order-view').style.display = 'none';
+    document.getElementById('checkout-view').style.display = 'block';
+    window._rawAmt = String(order.expectedNgn);
+    document.getElementById('chk-amt').textContent = '₦' + order.expectedNgn.toLocaleString();
+    document.getElementById('chk-bank').textContent = cfg.bank.bankName || 'Moniepoint MFB';
+    document.getElementById('chk-acct').textContent = cfg.bank.accountNumber || '';
+    document.getElementById('chk-name').textContent = cfg.bank.accountName || '';
+    document.getElementById('chk-ref').textContent = order.ref;
+    document.getElementById('chk-user').textContent = '@' + order.username + ' (' + fmtGame(order.gameAmount / 1e12) + ')';
+    renderOrderState(order);
+    clearInterval(pollTimer);
+    pollTimer = setInterval(pollOrder, 5000);
+  }
+
+  function renderOrderState(order) {
+    document.getElementById('chk-badge').textContent = order.status;
+    document.getElementById('chk-logs').innerHTML = (order.txLogs || []).map(l => `<div>${l}</div>`).join('');
+    const btn = document.getElementById('check-btn');
+    if (order.status === 'DELIVERED') {
+      document.getElementById('chk-title').textContent = '✅ Delivered!';
+      document.getElementById('chk-sub').textContent = `₦${(order.gameAmount / 1e12).toFixed(2)}T has been sent to @${order.username}. Open Lagos Life to claim it!`;
+      btn.style.display = 'none';
+      clearInterval(pollTimer);
+    } else if (order.status === 'PAID' || order.status === 'DELIVERING') {
+      document.getElementById('chk-title').textContent = '🚀 Delivering Funds…';
+      document.getElementById('chk-sub').textContent = 'Payment confirmed! Sending your Lagos Life funds automatically now.';
+      btn.disabled = true; btn.textContent = 'Delivering…';
+    }
+  }
+
+  async function pollOrder() {
+    if (!activeRef) return;
+    const d = await fetch('/api/orders/' + encodeURIComponent(activeRef)).then(r => r.json()).catch(() => null);
+    if (d?.order) renderOrderState(d.order);
+  }
+
+  async function checkNow() {
+    if (!activeRef) return;
+    const btn = document.getElementById('check-btn');
+    btn.textContent = 'Checking Moniepoint Alert…';
+    const d = await fetch('/api/orders/' + encodeURIComponent(activeRef) + '/check', { method: 'POST' }).then(r => r.json()).catch(() => null);
+    if (d?.order) renderOrderState(d.order);
+    if (d?.order?.status === 'PENDING') btn.textContent = 'I Have Paid — Check Now';
+  }
+
+  function copyText(id) {
+    const val = id === 'chk-amt-raw' ? window._rawAmt : document.getElementById(id).textContent;
+    navigator.clipboard.writeText(val);
+  }
+
+  function newOrder() {
+    clearInterval(pollTimer);
+    localStorage.removeItem('lv_last_ref');
+    activeRef = null;
+    document.getElementById('checkout-view').style.display = 'none';
+    document.getElementById('order-view').style.display = 'block';
+  }
+
+  loadConfig().then(async () => {
+    const savedRef = localStorage.getItem('lv_last_ref');
+    if (savedRef) {
+      const d = await fetch('/api/orders/' + encodeURIComponent(savedRef)).then(r => r.json()).catch(() => null);
+      if (d?.order && ['PENDING', 'PAID', 'DELIVERING'].includes(d.order.status)) showCheckout(d.order);
+    }
+  });
+</script>
+</body>
+</html>

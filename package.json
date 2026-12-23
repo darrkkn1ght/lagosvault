@@ -1,0 +1,15 @@
+{
+  "name": "lagosvault-autostore",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "imapflow": "^1.0.171",
+    "pg": "^8.13.1"
+  }
+}

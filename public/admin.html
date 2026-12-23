@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LagosVault Admin</title>
+<style>
+  :root { --bg:#09090D; --card:#12121B; --card2:#181826; --border:rgba(255,255,255,0.09); --lilac:#DDD6FE; --gold:#F5C542; --pink:#F472B6; --muted:#9CA3AF; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:#FFF; font-family:'Segoe UI',Inter,sans-serif; padding:24px 16px; }
+  .wrap { max-width:960px; margin:0 auto; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:18px; margin-bottom:16px; }
+  h2 { font-size:17px; margin-bottom:10px; color:var(--lilac); }
+  input { background:var(--card2); border:1px solid var(--border); color:#FFF; border-radius:10px; padding:10px 12px; font-size:14px; width:100%; margin-bottom:10px; }
+  .btn { background:var(--lilac); color:#09090D; border:none; border-radius:10px; padding:10px 15px; font-weight:800; cursor:pointer; }
+  .btn.gold { background:var(--gold); }
+  .btn.sm { padding:6px 10px; font-size:12px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--border); }
+  th { color:var(--lilac); font-size:11.5px; text-transform:uppercase; }
+  @media(max-width:740px){ .grid2{ grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 style="margin-bottom:16px;">⚡ LagosVault Admin</h1>
+
+  <div id="login-card" class="card" style="max-width:420px;">
+    <h2>Admin Sign In</h2>
+    <input id="admin-pass" type="password" placeholder="Admin Password (default: changeme123)" />
+    <button class="btn" onclick="signIn()">Unlock Dashboard</button>
+    <div id="login-err" style="color:var(--pink); margin-top:8px; font-size:13px;"></div>
+  </div>
+
+  <div id="dash" style="display:none;">
+    <div class="grid2">
+      <div class="card">
+        <h2>🏦 Lagos Life Treasury Account</h2>
+        <div id="treasury-status" style="margin-bottom:10px; font-size:14px;">Not connected</div>
+        <input id="t-user" placeholder="Lagos Life Username (e.g. milespete)" />
+        <input id="t-pass" type="password" placeholder="Password" />
+        <input id="t-pin" placeholder="Transaction PIN (e.g. 4343)" />
+        <input id="t-cookie" placeholder="OR paste session cookie (optional)" />
+        <button class="btn gold" onclick="connectTreasury()">Connect Treasury</button>
+        <div id="t-msg" style="margin-top:8px; font-size:13px; color:var(--lilac);"></div>
+      </div>
+
+      <div class="card">
+        <h2>📬 Moniepoint Gmail IMAP &amp; Pricing</h2>
+        <div id="imap-status" style="margin-bottom:12px; font-size:13.5px; color:var(--muted);"></div>
+        <div class="grid2">
+          <div><label style="font-size:11px;color:var(--muted);">Rate / 1T (₦)</label><input id="s-rate" type="number" /></div>
+          <div><label style="font-size:11px;color:var(--muted);">Bulk Min (T)</label><input id="s-bulkmin" type="number" /></div>
+          <div><label style="font-size:11px;color:var(--muted);">Bulk Rate / 1T (₦)</label><input id="s-bulkrate" type="number" /></div>
+          <div><label style="font-size:11px;color:var(--muted);">Max Order (T)</label><input id="s-maxt" type="number" /></div>
+        </div>
+        <button class="btn" onclick="saveSet()">Save Pricing</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h2 style="margin:0;">📦 Recent Orders</h2>
+        <button class="btn sm" onclick="loadOverview(1)">↻ Refresh Balance &amp; Orders</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Ref</th><th>Player</th><th>Amount</th><th>Expected</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="orders-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let pass = localStorage.getItem('lv_admin_pass') || '';
+  if (pass) signIn(true);
+
+  async function api(url, opts = {}) {
+    const r = await fetch(url, { ...opts, headers: { 'content-type': 'application/json', 'x-admin-password': pass, ...(opts.headers || {}) } });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Request failed');
+    return d;
+  }
+
+  async function signIn(silent) {
+    if (!silent) pass = document.getElementById('admin-pass').value;
+    try {
+      await loadOverview(0);
+      localStorage.setItem('lv_admin_pass', pass);
+      document.getElementById('login-card').style.display = 'none';
+      document.getElementById('dash').style.display = 'block';
+    } catch (e) {
+      if (!silent) document.getElementById('login-err').textContent = e.message;
+    }
+  }
+
+  async function loadOverview(refresh) {
+    const d = await api('/api/admin/overview?refresh=' + (refresh ? '1' : '0'));
+    document.getElementById('treasury-status').innerHTML = d.treasury.connected
+      ? `✅ Connected as <strong>@${d.treasury.username}</strong> · Balance: <strong style="color:var(--gold);">₦${Number(d.treasury.balance).toLocaleString()}</strong>`
+      : '⚠️ Not connected';
+    document.getElementById('imap-status').innerHTML = `Gmail: <strong>${d.imap.gmailUser}</strong> · ${d.imap.lastError ? '❌ ' + d.imap.lastError : '✅ Ready'}`;
+    document.getElementById('s-rate').value = d.settings.ratePerT;
+    document.getElementById('s-bulkmin').value = d.settings.bulkMinT;
+    document.getElementById('s-bulkrate').value = d.settings.bulkRatePerT;
+    document.getElementById('s-maxt').value = d.settings.maxOrderT;
+
+    document.getElementById('orders-body').innerHTML = d.orders.map(o => `<tr>
+      <td><strong>${o.ref}</strong></td>
+      <td>@${o.username}</td>
+      <td>₦${(o.gameAmount / 1e12).toFixed(2)}T</td>
+      <td style="color:var(--gold);">₦${o.expectedNgn.toLocaleString()}</td>
+      <td>${o.status}${o.senderName ? `<br><small style="color:var(--muted);">${o.senderName}</small>` : ''}</td>
+      <td>
+        ${o.status === 'PENDING' ? `<button class="btn sm gold" onclick="act('${o.ref}','approve')">Approve &amp; Send</button>` : ''}
+        ${o.status === 'FAILED' ? `<button class="btn sm" onclick="act('${o.ref}','retry')">Retry</button>` : ''}
+      </td>
+    </tr>`).join('');
+  }
+
+  async function connectTreasury() {
+    const msg = document.getElementById('t-msg');
+    msg.textContent = 'Connecting…';
+    try {
+      const d = await api('/api/admin/treasury/login', {
+        method: 'POST',
+        body: JSON.stringify({
+          username: document.getElementById('t-user').value,
+          password: document.getElementById('t-pass').value,
+          pin: document.getElementById('t-pin').value,
+          cookie: document.getElementById('t-cookie').value
+        })
+      });
+      msg.textContent = `Connected @${d.treasury.username}!`;
+      loadOverview(0);
+    } catch (e) { msg.textContent = '❌ ' + e.message; }
+  }
+
+  async function saveSet() {
+    await api('/api/admin/settings', {
+      method: 'POST',
+      body: JSON.stringify({
+        ratePerT: document.getElementById('s-rate').value,
+        bulkMinT: document.getElementById('s-bulkmin').value,
+        bulkRatePerT: document.getElementById('s-bulkrate').value,
+        maxOrderT: document.getElementById('s-maxt').value
+      })
+    });
+    alert('Saved!');
+  }
+
+  async function act(ref, action) {
+    await api(`/api/admin/orders/${ref}/${action}`, { method: 'POST' });
+    loadOverview(0);
+  }
+</script>
+</body>
+</html>

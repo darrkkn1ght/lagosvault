@@ -175,6 +175,7 @@
         <h2 id="chk-title">Complete Transfer</h2>
         <span id="chk-badge" class="status-pill">PENDING</span>
       </div>
+      <div id="chk-timer" style="font-size:13px; font-weight:700; color:var(--gold); margin-bottom:8px;"></div>
       <p class="sub" id="chk-sub">Transfer the exact amount below to Moniepoint. Delivery starts automatically in seconds!</p>
 
       <div class="warn-note">
@@ -186,7 +187,7 @@
           <span style="color:var(--muted);">Exact Amount to Send</span>
           <span>
             <strong id="chk-amt" style="color:var(--gold); font-size:20px;">₦1,001</strong>
-            <button class="copy-btn" onclick="copyText('chk-amt-raw')">Copy</button>
+            <button class="copy-btn" onclick="copyText('chk-amt-raw', this)">Copy</button>
           </span>
         </div>
         <div class="bank-row">
@@ -197,7 +198,7 @@
           <span style="color:var(--muted);">Account Number</span>
           <span>
             <strong id="chk-acct" style="font-size:17px;">8129744447</strong>
-            <button class="copy-btn" onclick="copyText('chk-acct')">Copy</button>
+            <button class="copy-btn" onclick="copyText('chk-acct', this)">Copy</button>
           </span>
         </div>
         <div class="bank-row">
@@ -342,8 +343,21 @@
     showCheckout(d.order);
   }
 
+  let activeExpiresAt = 0;
+  let timerInterval = null;
+
+  function updateCountdown() {
+    const el = document.getElementById('chk-timer');
+    if (!activeExpiresAt || !el) return;
+    const rem = Math.max(0, Math.floor((activeExpiresAt - Date.now()) / 1000));
+    const m = String(Math.floor(rem / 60)).padStart(2, '0');
+    const s = String(rem % 60).padStart(2, '0');
+    el.textContent = rem > 0 ? `⏳ Time remaining to transfer: ${m}:${s}` : '⌛ Order expired — please create a new order';
+  }
+
   function showCheckout(order) {
     activeRef = order.ref;
+    activeExpiresAt = order.expiresAt || 0;
     localStorage.setItem('lv_last_ref', order.ref);
     document.getElementById('order-view').style.display = 'none';
     document.getElementById('checkout-view').style.display = 'block';
@@ -356,6 +370,9 @@
     document.getElementById('chk-user').textContent = '@' + order.username + ' (' + fmtGame(order.gameAmount / 1e12) + ')';
     renderOrderState(order);
     clearInterval(pollTimer);
+    clearInterval(timerInterval);
+    updateCountdown();
+    timerInterval = setInterval(updateCountdown, 1000);
     pollTimer = setInterval(pollOrder, 5000);
   }
 
@@ -363,14 +380,18 @@
     document.getElementById('chk-badge').textContent = order.status;
     document.getElementById('chk-logs').innerHTML = (order.txLogs || []).map(l => `<div>${l}</div>`).join('');
     const btn = document.getElementById('check-btn');
+    const timerEl = document.getElementById('chk-timer');
     if (order.status === 'DELIVERED') {
-      document.getElementById('chk-title').textContent = '✅ Delivered!';
-      document.getElementById('chk-sub').textContent = `₦${(order.gameAmount / 1e12).toFixed(2)}T has been sent to @${order.username}. Open Lagos Life to claim it!`;
+      document.getElementById('chk-title').textContent = '✅ Delivery Receipt';
+      document.getElementById('chk-sub').textContent = `₦${(order.gameAmount / 1e12).toFixed(2)}T delivered to @${order.username}. Open Lagos Life to claim it!`;
+      timerEl.textContent = `✓ Paid ₦${order.expectedNgn.toLocaleString()} · Completed`;
       btn.style.display = 'none';
       clearInterval(pollTimer);
+      clearInterval(timerInterval);
     } else if (order.status === 'PAID' || order.status === 'DELIVERING') {
       document.getElementById('chk-title').textContent = '🚀 Delivering Funds…';
       document.getElementById('chk-sub').textContent = 'Payment confirmed! Sending your Lagos Life funds automatically now.';
+      timerEl.textContent = '✓ Payment confirmed';
       btn.disabled = true; btn.textContent = 'Delivering…';
     }
   }
@@ -390,9 +411,14 @@
     if (d?.order?.status === 'PENDING') btn.textContent = 'I Have Paid — Check Now';
   }
 
-  function copyText(id) {
+  function copyText(id, btn) {
     const val = id === 'chk-amt-raw' ? window._rawAmt : document.getElementById(id).textContent;
     navigator.clipboard.writeText(val);
+    if (btn) {
+      const orig = btn.textContent;
+      btn.textContent = '✓ Copied';
+      setTimeout(() => { btn.textContent = orig; }, 1400);
+    }
   }
 
   function newOrder() {

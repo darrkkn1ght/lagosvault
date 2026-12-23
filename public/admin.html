@@ -3,74 +3,246 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>LagosVault Admin</title>
+<title>LagosVault — Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
 <style>
-  :root { --bg:#09090D; --card:#12121B; --card2:#181826; --border:rgba(255,255,255,0.09); --lilac:#DDD6FE; --gold:#F5C542; --pink:#F472B6; --muted:#9CA3AF; }
-  * { box-sizing:border-box; margin:0; padding:0; }
-  body { background:var(--bg); color:#FFF; font-family:'Segoe UI',Inter,sans-serif; padding:24px 16px; }
-  .wrap { max-width:960px; margin:0 auto; }
-  .card { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:18px; margin-bottom:16px; }
-  h2 { font-size:17px; margin-bottom:10px; color:var(--lilac); }
-  input { background:var(--card2); border:1px solid var(--border); color:#FFF; border-radius:10px; padding:10px 12px; font-size:14px; width:100%; margin-bottom:10px; }
-  .btn { background:var(--lilac); color:#09090D; border:none; border-radius:10px; padding:10px 15px; font-weight:800; cursor:pointer; }
-  .btn.gold { background:var(--gold); }
-  .btn.sm { padding:6px 10px; font-size:12px; }
-  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
-  table { width:100%; border-collapse:collapse; font-size:13.5px; }
-  th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--border); }
-  th { color:var(--lilac); font-size:11.5px; text-transform:uppercase; }
-  @media(max-width:740px){ .grid2{ grid-template-columns:1fr; } }
+  :root {
+    --bg: #F6F6F4;
+    --surface: #FFFFFF;
+    --subtle: #F1F1EE;
+    --border: #E4E4E0;
+    --border-strong: #CECEC8;
+    --ink: #111113;
+    --muted: #686870;
+    --accent: #0047FF;
+    --accent-soft: #EEF3FF;
+    --green: #0B7A4B;
+    --green-soft: #EAF7F1;
+    --amber: #A15C00;
+    --amber-soft: #FFF6E6;
+    --red: #B42318;
+    --red-soft: #FEF3F2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 14.5px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+  .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .header-inner {
+    max-width: 1060px;
+    margin: 0 auto;
+    padding: 15px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: -0.02em;
+  }
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: #FFF;
+    display: grid;
+    place-items: center;
+    font-size: 14px;
+    font-weight: 800;
+  }
+  .nav-link {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--muted);
+    text-decoration: none;
+    padding: 7px 12px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface);
+  }
+  .nav-link:hover { color: var(--ink); border-color: var(--border-strong); }
+
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 28px 20px 60px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+    margin-bottom: 18px;
+  }
+  h2 {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    color: var(--ink);
+  }
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+  input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    color: var(--ink);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 14px;
+    margin-bottom: 11px;
+    outline: none;
+  }
+  input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,71,255,0.10); }
+
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    background: var(--ink);
+    color: #FFF;
+  }
+  .btn.primary { background: var(--accent); }
+  .btn.secondary { background: var(--subtle); color: var(--ink); border: 1px solid var(--border); }
+  .btn.sm { padding: 6px 11px; font-size: 12.5px; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .status-banner {
+    padding: 10px 13px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 500;
+    background: var(--subtle);
+    color: var(--ink);
+    margin-bottom: 14px;
+  }
+  .status-banner.ok { background: var(--green-soft); color: var(--green); }
+  .status-banner.warn { background: var(--amber-soft); color: var(--amber); }
+
+  .pill {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: var(--subtle);
+    color: var(--muted);
+  }
+  .pill.DELIVERED { background: var(--green-soft); color: var(--green); }
+  .pill.PENDING { background: var(--amber-soft); color: var(--amber); }
+  .pill.PAID, .pill.DELIVERING { background: var(--accent-soft); color: var(--accent); }
+  .pill.FAILED, .pill.EXPIRED { background: var(--red-soft); color: var(--red); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th {
+    text-align: left;
+    padding: 10px;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    background: var(--subtle);
+  }
+  td { padding: 11px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+
+  @media(max-width: 780px) { .grid2 { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1 style="margin-bottom:16px;">⚡ LagosVault Admin</h1>
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-mark">L</div>
+      <span>LagosVault Admin</span>
+    </div>
+    <a class="nav-link" href="/">View Storefront →</a>
+  </div>
+</header>
 
-  <div id="login-card" class="card" style="max-width:420px;">
-    <h2>Admin Sign In</h2>
-    <input id="admin-pass" type="password" placeholder="Admin Password (default: changeme123)" />
-    <button class="btn" onclick="signIn()">Unlock Dashboard</button>
-    <div id="login-err" style="color:var(--pink); margin-top:8px; font-size:13px;"></div>
+<div class="wrap">
+  <div id="login-card" class="card" style="max-width:420px; margin:40px auto;">
+    <h2>Sign in to Admin</h2>
+    <label>Admin Password</label>
+    <input id="admin-pass" type="password" placeholder="Enter admin password" onkeydown="if(event.key==='Enter')signIn()" />
+    <button class="btn primary" style="width:100%;" onclick="signIn()">Unlock Dashboard</button>
+    <div id="login-err" style="color:var(--red); margin-top:10px; font-size:13px; font-weight:500;"></div>
   </div>
 
   <div id="dash" style="display:none;">
     <div class="grid2">
       <div class="card">
-        <h2>🏦 Lagos Life Treasury Account</h2>
-        <div id="treasury-status" style="margin-bottom:10px; font-size:14px;">Not connected</div>
-        <input id="t-user" placeholder="Lagos Life Username (e.g. milespete)" />
-        <input id="t-pass" type="password" placeholder="Password" />
-        <input id="t-pin" placeholder="Transaction PIN (e.g. 4343)" />
-        <input id="t-2fa-gmail" placeholder="Treasury 2FA Gmail (if different from Moniepoint Gmail)" />
-        <input id="t-2fa-pass" type="password" placeholder="Treasury 2FA Gmail App Password (16 chars)" />
-        <input id="t-cookie" placeholder="OR paste session cookie (optional)" />
-        <button class="btn gold" onclick="connectTreasury()">Connect Treasury</button>
-        <div id="t-2fa-box" style="display:none; margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
-          <input id="t-2fa-code" placeholder="Enter 6-digit 2FA Code from email" />
+        <h2>Lagos Life Treasury Account</h2>
+        <div id="treasury-status" class="status-banner warn">Not connected</div>
+        <label>Lagos Life Username</label>
+        <input id="t-user" placeholder="e.g. milespete" />
+        <label>Password</label>
+        <input id="t-pass" type="password" placeholder="Account password" />
+        <label>Transaction PIN</label>
+        <input id="t-pin" placeholder="e.g. 4343" />
+        <label>Treasury 2FA Gmail (optional — defaults to Moniepoint Gmail)</label>
+        <input id="t-2fa-gmail" placeholder="treasury-email@gmail.com" />
+        <label>Treasury 2FA Gmail App Password (16 chars)</label>
+        <input id="t-2fa-pass" type="password" placeholder="xxxx xxxx xxxx xxxx" />
+        <label>Or Paste Session Cookie (optional)</label>
+        <input id="t-cookie" placeholder="ll_session=...; ll_pass=..." />
+        <button class="btn primary" onclick="connectTreasury()">Connect Treasury</button>
+
+        <div id="t-2fa-box" style="display:none; margin-top:14px; padding-top:14px; border-top:1px solid var(--border);">
+          <label>Enter 6-Digit 2FA Code</label>
+          <input id="t-2fa-code" placeholder="6-digit code from email" />
           <button class="btn" onclick="submit2fa()">Verify 2FA Code</button>
         </div>
-        <div id="t-msg" style="margin-top:8px; font-size:13px; color:var(--lilac);"></div>
+        <div id="t-msg" style="margin-top:10px; font-size:13px; color:var(--accent); font-weight:500;"></div>
       </div>
 
       <div class="card">
-        <h2>📬 Moniepoint Gmail IMAP &amp; Pricing</h2>
-        <div id="imap-status" style="margin-bottom:12px; font-size:13.5px; color:var(--muted);"></div>
-        <div class="grid2">
-          <div><label style="font-size:11px;color:var(--muted);">Rate / 1T (₦)</label><input id="s-rate" type="number" /></div>
-          <div><label style="font-size:11px;color:var(--muted);">Bulk Min (T)</label><input id="s-bulkmin" type="number" /></div>
-          <div><label style="font-size:11px;color:var(--muted);">Bulk Rate / 1T (₦)</label><input id="s-bulkrate" type="number" /></div>
-          <div><label style="font-size:11px;color:var(--muted);">Max Order (T)</label><input id="s-maxt" type="number" /></div>
+        <h2>Moniepoint IMAP &amp; Pricing</h2>
+        <div id="imap-status" class="status-banner">Checking IMAP…</div>
+        <div class="grid2" style="gap:12px;">
+          <div><label>Standard Rate / 1T (₦)</label><input id="s-rate" type="number" /></div>
+          <div><label>Bulk Min (T)</label><input id="s-bulkmin" type="number" /></div>
+          <div><label>Bulk Rate / 1T (₦)</label><input id="s-bulkrate" type="number" /></div>
+          <div><label>Max Order (T)</label><input id="s-maxt" type="number" /></div>
         </div>
-        <button class="btn" onclick="saveSet()">Save Pricing</button>
+        <button class="btn" onclick="saveSet()">Save Pricing Settings</button>
+        <div id="s-msg" style="margin-top:10px; font-size:13px; color:var(--green); font-weight:500;"></div>
       </div>
     </div>
 
     <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <h2 style="margin:0;">📦 Recent Orders</h2>
-        <button class="btn sm" onclick="loadOverview(1)">↻ Refresh Balance &amp; Orders</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h2 style="margin:0;">Recent Orders</h2>
+        <button class="btn secondary sm" onclick="loadOverview(1)">Refresh Balance &amp; Orders</button>
       </div>
-      <div style="overflow-x:auto;">
+      <div style="overflow-x:auto; border:1px solid var(--border); border-radius:12px;">
         <table>
           <thead><tr><th>Ref</th><th>Player</th><th>Amount</th><th>Expected</th><th>Status</th><th>Action</th></tr></thead>
           <tbody id="orders-body"></tbody>
@@ -82,6 +254,7 @@
 
 <script>
   let pass = localStorage.getItem('lv_admin_pass') || '';
+  let pending2fa = null;
   if (pass) signIn(true);
 
   async function api(url, opts = {}) {
@@ -105,29 +278,38 @@
 
   async function loadOverview(refresh) {
     const d = await api('/api/admin/overview?refresh=' + (refresh ? '1' : '0'));
-    document.getElementById('treasury-status').innerHTML = d.treasury.connected
-      ? `✅ Connected as <strong>@${d.treasury.username}</strong> · Balance: <strong style="color:var(--gold);">₦${Number(d.treasury.balance).toLocaleString()}</strong>`
-      : '⚠️ Not connected';
-    document.getElementById('imap-status').innerHTML = `Gmail: <strong>${d.imap.gmailUser}</strong> · ${d.imap.lastError ? '❌ ' + d.imap.lastError : '✅ Ready'}`;
+    const tEl = document.getElementById('treasury-status');
+    if (d.treasury.connected) {
+      tEl.className = 'status-banner ok';
+      tEl.innerHTML = `Connected as <strong>@${d.treasury.username}</strong> · Balance: <strong class="num">₦${Number(d.treasury.balance).toLocaleString()}</strong>`;
+    } else {
+      tEl.className = 'status-banner warn';
+      tEl.textContent = 'Not connected — sign in below to enable automated delivery.';
+    }
+
+    const iEl = document.getElementById('imap-status');
+    iEl.className = d.imap.lastError ? 'status-banner warn' : 'status-banner ok';
+    iEl.innerHTML = `Gmail: <strong>${d.imap.gmailUser}</strong> · ${d.imap.lastError ? d.imap.lastError : 'Connected & listening'}`;
+
     document.getElementById('s-rate').value = d.settings.ratePerT;
     document.getElementById('s-bulkmin').value = d.settings.bulkMinT;
     document.getElementById('s-bulkrate').value = d.settings.bulkRatePerT;
     document.getElementById('s-maxt').value = d.settings.maxOrderT;
 
-    document.getElementById('orders-body').innerHTML = d.orders.map(o => `<tr>
-      <td><strong>${o.ref}</strong></td>
-      <td>@${o.username}</td>
-      <td>₦${(o.gameAmount / 1e12).toFixed(2)}T</td>
-      <td style="color:var(--gold);">₦${o.expectedNgn.toLocaleString()}</td>
-      <td>${o.status}${o.senderName ? `<br><small style="color:var(--muted);">${o.senderName}</small>` : ''}</td>
-      <td>
-        ${o.status === 'PENDING' ? `<button class="btn sm gold" onclick="act('${o.ref}','approve')">Approve &amp; Send</button>` : ''}
-        ${o.status === 'FAILED' ? `<button class="btn sm" onclick="act('${o.ref}','retry')">Retry</button>` : ''}
-      </td>
-    </tr>`).join('');
+    document.getElementById('orders-body').innerHTML = d.orders.length
+      ? d.orders.map(o => `<tr>
+          <td class="mono"><strong>${o.ref}</strong></td>
+          <td>@${o.username}</td>
+          <td class="num">₦${(o.gameAmount / 1e12).toFixed(2)}T</td>
+          <td class="num"><strong>₦${o.expectedNgn.toLocaleString()}</strong></td>
+          <td><span class="pill ${o.status}">${o.status}</span>${o.senderName ? `<br><small style="color:var(--muted);">${o.senderName}</small>` : ''}</td>
+          <td>
+            ${o.status === 'PENDING' ? `<button class="btn primary sm" onclick="act('${o.ref}','approve')">Approve &amp; Send</button>` : ''}
+            ${o.status === 'FAILED' ? `<button class="btn sm" onclick="act('${o.ref}','retry')">Retry</button>` : ''}
+          </td>
+        </tr>`).join('')
+      : `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:24px;">No orders yet.</td></tr>`;
   }
-
-  let pending2fa = null;
 
   async function connectTreasury() {
     const msg = document.getElementById('t-msg');
@@ -147,13 +329,13 @@
       if (d.requires2fa) {
         pending2fa = { challenge: d.challenge, username: d.username, pin: d.pin };
         document.getElementById('t-2fa-box').style.display = 'block';
-        msg.textContent = '🔐 2FA required — enter the 6-digit code from your email.';
+        msg.textContent = '2FA required — enter the 6-digit code from your email.';
         return;
       }
       document.getElementById('t-2fa-box').style.display = 'none';
-      msg.textContent = `Connected @${d.treasury.username}!`;
+      msg.textContent = `Connected @${d.treasury.username}.`;
       loadOverview(0);
-    } catch (e) { msg.textContent = '❌ ' + e.message; }
+    } catch (e) { msg.textContent = e.message; }
   }
 
   async function submit2fa() {
@@ -166,9 +348,9 @@
         body: JSON.stringify({ ...pending2fa, code: document.getElementById('t-2fa-code').value })
       });
       document.getElementById('t-2fa-box').style.display = 'none';
-      msg.textContent = `✅ Connected @${d.treasury.username}!`;
+      msg.textContent = `Connected @${d.treasury.username}.`;
       loadOverview(0);
-    } catch (e) { msg.textContent = '❌ ' + e.message; }
+    } catch (e) { msg.textContent = e.message; }
   }
 
   async function saveSet() {
@@ -181,7 +363,9 @@
         maxOrderT: document.getElementById('s-maxt').value
       })
     });
-    alert('Saved!');
+    const m = document.getElementById('s-msg');
+    m.textContent = 'Pricing saved.';
+    setTimeout(() => { m.textContent = ''; }, 2500);
   }
 
   async function act(ref, action) {

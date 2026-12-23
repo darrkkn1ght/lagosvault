@@ -15,7 +15,7 @@ import {
   saveOrder
 } from './db.js';
 import { checkMoniepointInbox, getImapStatus } from './moniepoint_imap.js';
-import { lookupPlayer, loginTreasury, refreshTreasuryBalance, sendLagosLifeFunds } from './lagoslife_sender.js';
+import { lookupPlayer, loginTreasury, completeTreasury2fa, refreshTreasuryBalance, sendLagosLifeFunds } from './lagoslife_sender.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -207,6 +207,18 @@ app.get('/api/admin/overview', requireAdmin, async (req, res) => {
 app.post('/api/admin/treasury/login', requireAdmin, async (req, res) => {
   try {
     const t = await loginTreasury(req.body || {});
+    if (t?.requires2fa) {
+      return res.json({ ok: false, requires2fa: true, challenge: t.challenge, username: t.username, pin: t.pin });
+    }
+    res.json({ ok: true, treasury: { username: t.username, balance: t.balance, connected: true } });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
+app.post('/api/admin/treasury/2fa', requireAdmin, async (req, res) => {
+  try {
+    const t = await completeTreasury2fa(req.body || {});
     res.json({ ok: true, treasury: { username: t.username, balance: t.balance, connected: true } });
   } catch (e) {
     res.status(400).json({ error: e.message });

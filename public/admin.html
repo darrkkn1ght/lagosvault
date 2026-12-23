@@ -41,8 +41,14 @@
         <input id="t-user" placeholder="Lagos Life Username (e.g. milespete)" />
         <input id="t-pass" type="password" placeholder="Password" />
         <input id="t-pin" placeholder="Transaction PIN (e.g. 4343)" />
+        <input id="t-2fa-gmail" placeholder="Treasury 2FA Gmail (if different from Moniepoint Gmail)" />
+        <input id="t-2fa-pass" type="password" placeholder="Treasury 2FA Gmail App Password (16 chars)" />
         <input id="t-cookie" placeholder="OR paste session cookie (optional)" />
         <button class="btn gold" onclick="connectTreasury()">Connect Treasury</button>
+        <div id="t-2fa-box" style="display:none; margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
+          <input id="t-2fa-code" placeholder="Enter 6-digit 2FA Code from email" />
+          <button class="btn" onclick="submit2fa()">Verify 2FA Code</button>
+        </div>
         <div id="t-msg" style="margin-top:8px; font-size:13px; color:var(--lilac);"></div>
       </div>
 
@@ -121,9 +127,11 @@
     </tr>`).join('');
   }
 
+  let pending2fa = null;
+
   async function connectTreasury() {
     const msg = document.getElementById('t-msg');
-    msg.textContent = 'Connecting…';
+    msg.textContent = 'Connecting (checking 2FA Gmail automatically if needed)…';
     try {
       const d = await api('/api/admin/treasury/login', {
         method: 'POST',
@@ -131,10 +139,34 @@
           username: document.getElementById('t-user').value,
           password: document.getElementById('t-pass').value,
           pin: document.getElementById('t-pin').value,
+          twoFaGmail: document.getElementById('t-2fa-gmail').value,
+          twoFaAppPass: document.getElementById('t-2fa-pass').value,
           cookie: document.getElementById('t-cookie').value
         })
       });
+      if (d.requires2fa) {
+        pending2fa = { challenge: d.challenge, username: d.username, pin: d.pin };
+        document.getElementById('t-2fa-box').style.display = 'block';
+        msg.textContent = '🔐 2FA required — enter the 6-digit code from your email.';
+        return;
+      }
+      document.getElementById('t-2fa-box').style.display = 'none';
       msg.textContent = `Connected @${d.treasury.username}!`;
+      loadOverview(0);
+    } catch (e) { msg.textContent = '❌ ' + e.message; }
+  }
+
+  async function submit2fa() {
+    if (!pending2fa) return;
+    const msg = document.getElementById('t-msg');
+    msg.textContent = 'Verifying 2FA…';
+    try {
+      const d = await api('/api/admin/treasury/2fa', {
+        method: 'POST',
+        body: JSON.stringify({ ...pending2fa, code: document.getElementById('t-2fa-code').value })
+      });
+      document.getElementById('t-2fa-box').style.display = 'none';
+      msg.textContent = `✅ Connected @${d.treasury.username}!`;
       loadOverview(0);
     } catch (e) { msg.textContent = '❌ ' + e.message; }
   }

@@ -1,5 +1,5 @@
 import { getTreasury, saveTreasury } from './db.js';
-import { getLatest2faCode } from './moniepoint_imap.js';
+import { getLatest2faCode, fetchLatestVatar2faCode } from './moniepoint_imap.js';
 
 const BASE = 'https://vatarverse.com';
 const CHUNK_MAX = 1_000_000_000_000;
@@ -28,7 +28,13 @@ export async function lookupPlayer(q, cookieOverride) {
   return exact ? { id: exact.id, username: exact.username, name: exact.name || '' } : null;
 }
 
-export async function loginTreasury({ username, password, pin, cookie }) {
+export async function loginTreasury({ username, password, pin, cookie, twoFaGmail, twoFaAppPass }) {
+  if (twoFaGmail !== undefined || twoFaAppPass !== undefined) {
+    await saveTreasury({
+      twoFaGmail: String(twoFaGmail || '').trim(),
+      twoFaAppPass: String(twoFaAppPass || '').trim()
+    });
+  }
   if (cookie && cookie.trim()) {
     const cleanCookie = cookie.trim();
     const r = await fetch(`${BASE}/api/auth/me`, {
@@ -50,6 +56,7 @@ export async function loginTreasury({ username, password, pin, cookie }) {
     });
   }
 
+  const cleanUser = String(username || '').trim().replace(/^@/, '');
   const r = await fetch(`${BASE}/api/auth/login`, {
     method: 'POST',
     headers: {
@@ -59,12 +66,28 @@ export async function loginTreasury({ username, password, pin, cookie }) {
       referer: `${BASE}/`,
       'user-agent': 'Mozilla/5.0'
     },
-    body: JSON.stringify({ username: String(username || '').trim().replace(/^@/, ''), password }),
+    body: JSON.stringify({ username: cleanUser, password }),
     signal: AbortSignal.timeout(15000)
   });
   const txt = await r.text();
   let data = null;
   try { data = JSON.parse(txt); } catch {}
+
+  if (data?.code === 'two_factor' || data?.challenge) {
+    const t = getTreasury();
+    const since = Date.now() - 15000;
+    let autoCode = null;
+    for (let i = 0; i < 4; i++) {
+      await sleep(4500);
+      autoCode = await fetchLatestVatar2faCode({ user: t.twoFaGmail, pass: t.twoFaAppPass, sinceMs: since });
+      if (autoCode) break;
+    }
+    if (autoCode) {
+      return completeTreasury2fa({ challenge: data.challenge, code: autoCode, username: cleanUser, pin });
+    }
+    return { requires2fa: true, challenge: data.challenge, username: cleanUser, pin: pin || '4343' };
+  }
+
   if (!r.ok) throw new Error(data?.error || `Login HTTP ${r.status}`);
 
   const newCookie = extractSetCookies(r);
@@ -76,10 +99,45 @@ export async function loginTreasury({ username, password, pin, cookie }) {
   }).then(x => x.json());
 
   return saveTreasury({
-    username: data?.user?.username || username,
+    username: data?.user?.username || cleanUser,
     uid: data?.user?.id || '',
     cookie: newCookie,
     pin: pin || '4343',
+    balance: Number(sv?.game?.money || 0)
+  });
+}
+
+export async function completeTreasury2fa({ challenge, code, username, pin }) {
+  const r = await fetch(`${BASE}/api/auth/2fa`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json',
+      origin: BASE,
+      referer: `${BASE}/`,
+      'user-agent': 'Mozilla/5.0'
+    },
+    body: JSON.stringify({ action: 'login', challenge, code: String(code || '').trim().toUpperCase() }),
+    signal: AbortSignal.timeout(15000)
+  });
+  const txt = await r.text();
+  let data = null;
+  try { data = JSON.parse(txt); } catch {}
+  if (!r.ok) throw new Error(data?.error || `2FA HTTP ${r.status}`);
+
+  const newCookie = extractSetCookies(r);
+  if (!newCookie) throw new Error('2FA verified but no session cookie returned');
+
+  const sv = await fetch(`${BASE}/api/save`, {
+    headers: { cookie: newCookie, accept: 'application/json', 'user-agent': 'Mozilla/5.0' },
+    signal: AbortSignal.timeout(12000)
+  }).then(x => x.json());
+
+  return saveTreasury({
+    username: data?.user?.username || username || 'treasury',
+    uid: data?.user?.id || '',
+    cookie: newCookie,
+    pin: pin || getTreasury().pin || '4343',
     balance: Number(sv?.game?.money || 0)
   });
 }
@@ -105,6 +163,7 @@ export async function sendLagosLifeFunds(toUid, totalGameAmount, onLog) {
   let remaining = Math.floor(Number(totalGameAmount));
   let sentTotal = 0;
   let guardOk = false;
+  let stepUpCode = '';
   let retries = 0;
 
   while (remaining > 0) {
@@ -113,7 +172,8 @@ export async function sendLagosLifeFunds(toUid, totalGameAmount, onLog) {
       to: toUid,
       amount: chunk,
       pin: t.pin || '4343',
-      ...(guardOk ? { guardOk: true } : {})
+      ...(guardOk ? { guardOk: true } : {}),
+      ...(stepUpCode ? { code: stepUpCode } : {})
     };
 
     const sr = await fetch(`${BASE}/api/send`, {
@@ -164,13 +224,23 @@ export async function sendLagosLifeFunds(toUid, totalGameAmount, onLog) {
 
     if (sr.status === 401 && /2fa|code/i.test(txt) && retries < 2) {
       retries++;
-      onLog?.(`🔐 2FA requested — waiting for code in Gmail...`);
-      await sleep(8000);
-      const code = getLatest2faCode();
-      if (code) {
-        onLog?.(`🔑 Found 2FA code ${code}, retrying...`);
-        continue;
+      onLog?.(`🔐 2FA requested — checking mapped Gmail IMAP...`);
+      const since = Date.now() - 10000;
+      await fetch(`${BASE}/api/auth/2fa`, {
+        method: 'POST',
+        headers: { cookie: t.cookie, 'content-type': 'application/json', origin: BASE, referer: `${BASE}/` },
+        body: JSON.stringify({ action: 'send' })
+      }).catch(() => null);
+      for (let i = 0; i < 4; i++) {
+        await sleep(4500);
+        const code = await fetchLatestVatar2faCode({ user: t.twoFaGmail, pass: t.twoFaAppPass, sinceMs: since }) || getLatest2faCode(since);
+        if (code) {
+          stepUpCode = code;
+          onLog?.(`🔑 Found 2FA code ${code}, retrying send...`);
+          break;
+        }
       }
+      if (stepUpCode) continue;
     }
 
     throw new Error(data?.error || `HTTP ${sr.status}: ${txt.slice(0, 120)}`);

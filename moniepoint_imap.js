@@ -47,6 +47,49 @@ export function getLatest2faCode(sinceMs = Date.now() - 120000) {
   return match ? match.code : null;
 }
 
+export async function fetchLatestVatar2faCode({ user, pass, sinceMs = Date.now() - 180000 } = {}) {
+  const gUser = (user || process.env.GMAIL_USER || '').trim();
+  const gPass = (pass || process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '');
+  if (!gUser || !gPass) return null;
+
+  const client = new ImapFlow({
+    host: 'imap.gmail.com',
+    port: 993,
+    secure: true,
+    auth: { user: gUser, pass: gPass },
+    logger: false
+  });
+
+  try {
+    await client.connect();
+    const lock = await client.getMailboxLock('INBOX');
+    try {
+      const total = client.mailbox.exists || 0;
+      if (total > 0) {
+        const start = Math.max(1, total - 14);
+        const found = [];
+        for await (const msg of client.fetch(`${start}:${total}`, { envelope: true, source: true })) {
+          const fromAddr = (msg.envelope?.from?.[0]?.address || '').toLowerCase();
+          const subj = String(msg.envelope?.subject || '');
+          const at = msg.envelope?.date ? new Date(msg.envelope.date).getTime() : Date.now();
+          if (at < sinceMs) continue;
+          if (!/vatar|lagos\s*life/i.test(fromAddr + ' ' + subj)) continue;
+          const raw = msg.source ? msg.source.toString('utf8') : '';
+          const clean = htmlToLines(raw);
+          const codeM = clean.match(/\b([A-Z0-9]{6}|\d{6})\b/);
+          if (codeM) found.push({ code: codeM[1], at });
+        }
+        found.sort((a, b) => b.at - a.at);
+        if (found[0]) return found[0].code;
+      }
+    } finally {
+      lock.release();
+    }
+    await client.logout().catch(() => {});
+  } catch {}
+  return null;
+}
+
 export function getImapStatus() {
   return {
     configured: Boolean(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD),

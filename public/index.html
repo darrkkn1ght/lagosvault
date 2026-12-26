@@ -393,7 +393,7 @@
   <div id="order-view">
     <div class="hero-bar">
       <h1>Instant Lagos Life Top-Up</h1>
-      <p id="rate-sub">₦1,000 per 1T · Automatic bulk discount (₦850/T) from 20T+</p>
+      <p id="rate-sub">₦650 per 1T · Instant automated delivery</p>
     </div>
 
     <div class="grid">
@@ -433,7 +433,7 @@
         </div>
         <div class="sum-row">
           <span>Applied rate</span>
-          <strong class="num" id="sum-rate">₦1,000 / 1T</strong>
+          <strong class="num" id="sum-rate">₦650 / 1T</strong>
         </div>
         <div class="sum-row">
           <span>Delivery method</span>
@@ -441,7 +441,7 @@
         </div>
         <div class="sum-total">
           <span class="lbl">Total due</span>
-          <span class="val num" id="sum-price">₦1,000</span>
+          <span class="val num" id="sum-price">₦650</span>
         </div>
 
         <div id="order-err" class="feedback err" style="margin-bottom:12px;"></div>
@@ -507,7 +507,7 @@
 </main>
 
 <script>
-  let cfg = { ratePerT: 1000, bulkMinT: 20, bulkRatePerT: 850, minOrderB: 100, maxOrderT: 500, bank: {} };
+  let cfg = { ratePerT: 650, bulkMinT: 20, bulkRatePerT: 650, minOrderB: 100, maxOrderT: 500, bank: {} };
   let selectedT = 1;
   let activeRef = null;
   let activeExpiresAt = 0;
@@ -525,8 +525,10 @@
     const r = await fetch('/api/config').then(x => x.json());
     cfg = r;
     document.getElementById('store-title').textContent = r.storeName;
-    document.getElementById('rate-sub').textContent =
-      `₦${r.ratePerT.toLocaleString()} per 1T · Automatic bulk discount (₦${r.bulkRatePerT.toLocaleString()}/T) from ${r.bulkMinT}T+`;
+    const hasBulkDiscount = r.bulkRatePerT < r.ratePerT;
+    document.getElementById('rate-sub').textContent = hasBulkDiscount
+      ? `₦${r.ratePerT.toLocaleString()} per 1T · Automatic bulk discount (₦${r.bulkRatePerT.toLocaleString()}/T) from ${r.bulkMinT}T+`
+      : `₦${r.ratePerT.toLocaleString()} per 1T · Instant automated delivery`;
     const pill = document.getElementById('status-pill');
     const txt = document.getElementById('status-text');
     if (r.operational) {
@@ -542,11 +544,12 @@
 
   function renderPacks() {
     const grid = document.getElementById('pkg-grid');
+    const hasBulkDiscount = cfg.bulkRatePerT < cfg.ratePerT;
     grid.innerHTML = PACKS.map(t => {
-      const rate = t >= cfg.bulkMinT ? cfg.bulkRatePerT : cfg.ratePerT;
+      const rate = (hasBulkDiscount && t >= cfg.bulkMinT) ? cfg.bulkRatePerT : cfg.ratePerT;
       const price = Math.round(t * rate);
       return `<div class="pkg ${selectedT === t ? 'active' : ''}" onclick="pickPack(${t})">
-        ${t >= cfg.bulkMinT ? '<span class="bulk-tag">Save 15%</span>' : ''}
+        ${(hasBulkDiscount && t >= cfg.bulkMinT) ? '<span class="bulk-tag">Bulk</span>' : ''}
         <div class="amt num">${t}T</div>
         <div class="prc num">₦${price.toLocaleString()}</div>
       </div>`;
@@ -578,7 +581,8 @@
   }
 
   function updateSummary() {
-    const isBulk = selectedT >= cfg.bulkMinT;
+    const hasBulkDiscount = cfg.bulkRatePerT < cfg.ratePerT;
+    const isBulk = hasBulkDiscount && selectedT >= cfg.bulkMinT;
     const rate = isBulk ? cfg.bulkRatePerT : cfg.ratePerT;
     const price = Math.max(100, Math.round(selectedT * rate));
     document.getElementById('slider-readout').textContent = fmtGame(selectedT);

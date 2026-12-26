@@ -9,9 +9,9 @@ const STORE_PATH = path.join(DATA_DIR, 'store.json');
 
 const DEFAULT_SETTINGS = {
   storeName: process.env.STORE_NAME || 'LagosVault',
-  ratePerT: 1000,
+  ratePerT: 650,
   bulkMinT: 20,
-  bulkRatePerT: 850,
+  bulkRatePerT: 650,
   minOrderB: 100,
   maxOrderT: 500
 };

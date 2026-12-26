@@ -28,21 +28,31 @@ export async function lookupPlayer(q, cookieOverride) {
   return exact ? { id: exact.id, username: exact.username, name: exact.name || '' } : null;
 }
 
-export async function loginTreasury({ username, password, pin, cookie, twoFaGmail, twoFaAppPass }) {
+export async function loginTreasury({ username, password, pin, cookie, llDev, llSession, llPass, twoFaGmail, twoFaAppPass }) {
   if (twoFaGmail !== undefined || twoFaAppPass !== undefined) {
     await saveTreasury({
       twoFaGmail: String(twoFaGmail || '').trim(),
       twoFaAppPass: String(twoFaAppPass || '').trim()
     });
   }
-  if (cookie && cookie.trim()) {
-    const cleanCookie = cookie.trim();
+
+  let cleanCookie = String(cookie || '').trim();
+  if (!cleanCookie && (llSession || llPass)) {
+    const parts = [];
+    if (String(llDev || '').trim()) parts.push(`ll_dev=${String(llDev).trim().replace(/^ll_dev=/, '')}`);
+    if (String(llSession || '').trim()) parts.push(`ll_session=${String(llSession).trim().replace(/^ll_session=/, '')}`);
+    if (String(llPass || '').trim()) parts.push(`ll_pass=${String(llPass).trim().replace(/^ll_pass=/, '')}`);
+    cleanCookie = parts.join('; ');
+  }
+
+  if (cleanCookie) {
     const r = await fetch(`${BASE}/api/auth/me`, {
       headers: { cookie: cleanCookie, accept: 'application/json', 'user-agent': 'Mozilla/5.0' },
       signal: AbortSignal.timeout(12000)
     });
     if (!r.ok) throw new Error('Invalid or expired session cookie');
     const me = await r.json();
+    if (!me?.user?.id) throw new Error('Session cookie expired or missing ll_dev / ll_session / ll_pass');
     const sv = await fetch(`${BASE}/api/save`, {
       headers: { cookie: cleanCookie, accept: 'application/json', 'user-agent': 'Mozilla/5.0' },
       signal: AbortSignal.timeout(12000)

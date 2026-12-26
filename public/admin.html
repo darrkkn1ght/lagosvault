@@ -173,6 +173,16 @@
   td { padding: 11px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
   tr:last-child td { border-bottom: none; }
 
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--subtle); padding: 4px; border-radius: 10px; margin-bottom: 14px; }
+  .tab-btn { border: none; background: transparent; padding: 8px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
+  .tab-btn.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  textarea {
+    width: 100%; background: var(--surface); border: 1px solid var(--border-strong); color: var(--ink);
+    border-radius: 10px; padding: 10px 12px; font-size: 13px; font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 11px; outline: none; resize: vertical;
+  }
+  textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,71,255,0.10); }
+
   @media(max-width: 780px) { .grid2 { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -201,19 +211,39 @@
       <div class="card">
         <h2>Lagos Life Treasury Account</h2>
         <div id="treasury-status" class="status-banner warn">Not connected</div>
-        <label>Lagos Life Username</label>
-        <input id="t-user" placeholder="e.g. milespete" />
-        <label>Password</label>
-        <input id="t-pass" type="password" placeholder="Account password" />
-        <label>Transaction PIN</label>
-        <input id="t-pin" placeholder="e.g. 4343" />
-        <label>Treasury 2FA Gmail (optional — defaults to Moniepoint Gmail)</label>
-        <input id="t-2fa-gmail" placeholder="treasury-email@gmail.com" />
-        <label>Treasury 2FA Gmail App Password (16 chars)</label>
-        <input id="t-2fa-pass" type="password" placeholder="xxxx xxxx xxxx xxxx" />
-        <label>Or Paste Session Cookie (optional)</label>
-        <input id="t-cookie" placeholder="ll_session=...; ll_pass=..." />
-        <button class="btn primary" onclick="connectTreasury()">Connect Treasury</button>
+
+        <div class="tabs">
+          <button id="tab-btn-creds" class="tab-btn active" onclick="switchAuthTab('creds')">Account Credentials</button>
+          <button id="tab-btn-cookie" class="tab-btn" onclick="switchAuthTab('cookie')">Session Cookies</button>
+        </div>
+
+        <div id="auth-creds">
+          <label>Lagos Life Username</label>
+          <input id="t-user" placeholder="e.g. milespete" />
+          <label>Password</label>
+          <input id="t-pass" type="password" placeholder="Account password" />
+          <label>Transaction PIN</label>
+          <input id="t-pin" placeholder="e.g. 4343" />
+          <label>Treasury 2FA Gmail (optional — defaults to Moniepoint Gmail)</label>
+          <input id="t-2fa-gmail" placeholder="treasury-email@gmail.com" />
+          <label>Treasury 2FA Gmail App Password (16 chars)</label>
+          <input id="t-2fa-pass" type="password" placeholder="xxxx xxxx xxxx xxxx" />
+          <button class="btn primary" style="width:100%;" onclick="connectTreasury('creds')">Connect &amp; Authenticate</button>
+        </div>
+
+        <div id="auth-cookie" style="display:none;">
+          <label>Paste Full Cookie String (or fill the 3 boxes below)</label>
+          <textarea id="t-cookie" rows="2" placeholder="ll_dev=...; ll_session=...; ll_pass=..."></textarea>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div><label>ll_dev</label><input id="t-ll-dev" class="mono" placeholder="e.g. 3y5a32382n1e3507" /></div>
+            <div><label>Transaction PIN</label><input id="t-cookie-pin" placeholder="e.g. 4343" /></div>
+          </div>
+          <label>ll_session</label>
+          <input id="t-ll-session" class="mono" placeholder="eyJpIjoi..." />
+          <label>ll_pass</label>
+          <input id="t-ll-pass" class="mono" placeholder="64-character hex token" />
+          <button class="btn primary" style="width:100%;" onclick="connectTreasury('cookie')">Import Session Token</button>
+        </div>
 
         <div id="t-2fa-box" style="display:none; margin-top:14px; padding-top:14px; border-top:1px solid var(--border);">
           <label>Enter 6-Digit 2FA Code</label>
@@ -311,20 +341,35 @@
       : `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:24px;">No orders yet.</td></tr>`;
   }
 
-  async function connectTreasury() {
+  function switchAuthTab(mode) {
+    document.getElementById('auth-creds').style.display = mode === 'creds' ? 'block' : 'none';
+    document.getElementById('auth-cookie').style.display = mode === 'cookie' ? 'block' : 'none';
+    document.getElementById('tab-btn-creds').classList.toggle('active', mode === 'creds');
+    document.getElementById('tab-btn-cookie').classList.toggle('active', mode === 'cookie');
+  }
+
+  async function connectTreasury(mode) {
     const msg = document.getElementById('t-msg');
-    msg.textContent = 'Connecting (checking 2FA Gmail automatically if needed)…';
+    msg.textContent = mode === 'cookie' ? 'Validating session cookies…' : 'Connecting (checking 2FA Gmail automatically if needed)…';
     try {
+      const payload = mode === 'cookie'
+        ? {
+            cookie: document.getElementById('t-cookie').value,
+            llDev: document.getElementById('t-ll-dev').value,
+            llSession: document.getElementById('t-ll-session').value,
+            llPass: document.getElementById('t-ll-pass').value,
+            pin: document.getElementById('t-cookie-pin').value
+          }
+        : {
+            username: document.getElementById('t-user').value,
+            password: document.getElementById('t-pass').value,
+            pin: document.getElementById('t-pin').value,
+            twoFaGmail: document.getElementById('t-2fa-gmail').value,
+            twoFaAppPass: document.getElementById('t-2fa-pass').value
+          };
       const d = await api('/api/admin/treasury/login', {
         method: 'POST',
-        body: JSON.stringify({
-          username: document.getElementById('t-user').value,
-          password: document.getElementById('t-pass').value,
-          pin: document.getElementById('t-pin').value,
-          twoFaGmail: document.getElementById('t-2fa-gmail').value,
-          twoFaAppPass: document.getElementById('t-2fa-pass').value,
-          cookie: document.getElementById('t-cookie').value
-        })
+        body: JSON.stringify(payload)
       });
       if (d.requires2fa) {
         pending2fa = { challenge: d.challenge, username: d.username, pin: d.pin };
